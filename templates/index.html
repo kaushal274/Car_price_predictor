@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CarValuate — Intelligent Used Car Price Predictor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <div class="shell">
+    <!-- Top Nav -->
+    <nav class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 17h14M6 12l2-5h8l2 5" />
+            <rect x="3" y="12" width="18" height="5" rx="2" />
+            <circle cx="7.5" cy="17" r="1.5" fill="currentColor" />
+            <circle cx="16.5" cy="17" r="1.5" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">CarValuate</span>
+          <span class="brand-tag">ML Pricing Studio</span>
+        </div>
+      </div>
+
+      <div class="nav-metrics">
+        <span class="metric-pill">
+          <span class="pulse-dot"></span>
+          {{ total_listings }} Verified Listings
+        </span>
+        <span class="metric-pill hide-sm">{{ companies|length }} Brands · {{ total_models }} Models</span>
+      </div>
+    </nav>
+
+    <!-- Hero -->
+    <header class="hero">
+      <div class="hero-copy">
+        <h1>Instant, data-backed used car valuations.</h1>
+        <p>
+          Powered by your trained Ridge Regression pipeline on Quikr automotive market listings.
+          Pick any vehicle or try a popular preset below.
+        </p>
+      </div>
+
+      <div class="quick-try">
+        <span class="quick-try-label">Try popular:</span>
+        <div class="quick-chips">
+          <button type="button" class="quick-chip" data-company="Maruti" data-model="Maruti Suzuki Swift" data-year="2015" data-kms="38000" data-fuel="Diesel">
+            2015 Swift Diesel
+          </button>
+          <button type="button" class="quick-chip" data-company="Hyundai" data-model="Hyundai Elite i20" data-year="2016" data-kms="30000" data-fuel="Petrol">
+            2016 Elite i20
+          </button>
+          <button type="button" class="quick-chip" data-company="Honda" data-model="Honda City 1.5" data-year="2014" data-kms="48000" data-fuel="Petrol">
+            2014 Honda City
+          </button>
+          <button type="button" class="quick-chip" data-company="Mahindra" data-model="Mahindra Scorpio S10" data-year="2016" data-kms="43000" data-fuel="Diesel">
+            2016 Scorpio S10
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace -->
+    <section class="workspace">
+      <!-- Left: Configurator Form -->
+      <div class="glass-card form-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Configure Vehicle</h2>
+            <p>Select make, model, age, fuel, and odometer mileage</p>
+          </div>
+          <span class="step-tag">Live Model</span>
+        </div>
+
+        <form id="predict-form" action="{{ url_for('predict') }}" method="POST" novalidate>
+          <div class="field-grid">
+            <div class="field">
+              <label for="company">Brand / Company</label>
+              <div class="select-wrap">
+                <select id="company" name="company" required>
+                  <option value="" disabled {% if not prediction %}selected{% endif %}>Choose brand</option>
+                  {% for comp in companies %}
+                  <option value="{{ comp }}" {% if prediction and prediction.inputs.company == comp %}selected{% endif %}>
+                    {{ comp }}
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="year">Model Year</label>
+                <span class="inline-badge" id="age-badge">—</span>
+              </div>
+              <div class="select-wrap">
+                <select id="year" name="year" required>
+                  {% for yr in years %}
+                  <option value="{{ yr }}" {% if prediction and prediction.inputs.year == yr %}selected{% endif %}>
+                    {{ yr }}
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="car_model">Car Model</label>
+              <span class="inline-meta" id="model-dataset-hint">Select a brand to browse models</span>
+            </div>
+            <div class="select-wrap">
+              <select id="car_model" name="car_model" required disabled>
+                <option value="" disabled selected>Select brand first</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Fuel Type</label>
+            <div class="fuel-grid" role="radiogroup" aria-label="Fuel Type">
+              {% for fuel in fuel_types %}
+              <label class="fuel-option">
+                <input
+                  type="radio"
+                  name="fuel_type"
+                  value="{{ fuel }}"
+                  {% if (prediction and prediction.inputs.fuel_type == fuel) or (not prediction and loop.first) %}checked{% endif %}
+                  required
+                />
+                <span class="fuel-card">
+                  <span class="fuel-icon" aria-hidden="true">
+                    {% if fuel == 'Petrol' %}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2.7c3.6 4.4 6 8 6 11.3a6 6 0 1 1-12 0c0-3.3 2.4-6.9 6-11.3z"/></svg>
+                    {% elif fuel == 'Diesel' %}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v15M2 20h15M15 8h2l2 2v7a1.5 1.5 0 0 1-3 0v-4h-1"/><path d="M7 7h5v4H7z"/></svg>
+                    {% else %}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10z"/><path d="M2 21c0-3 1.8-5.4 5.1-6C9.5 14.5 12 13 13 12"/></svg>
+                    {% endif %}
+                  </span>
+                  <span class="fuel-name">{{ fuel }}</span>
+                </span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="field odometer-field">
+            <div class="label-row">
+              <label for="kms_driven">Odometer Reading</label>
+              <span class="mileage-badge" id="mileage-badge">Balanced</span>
+            </div>
+
+            <div class="odometer-input-wrap">
+              <input
+                type="number"
+                id="kms_driven"
+                name="kms_driven"
+                min="0"
+                max="2000000"
+                step="500"
+                placeholder="45000"
+                value="{{ prediction.inputs.kms_driven if prediction else 45000 }}"
+                required
+              />
+              <span class="input-suffix">km</span>
+            </div>
+
+            <input
+              type="range"
+              id="kms_slider"
+              min="0"
+              max="250000"
+              step="1000"
+              value="{{ [prediction.inputs.kms_driven, 250000]|min if prediction else 45000 }}"
+              aria-label="Odometer slider"
+            />
+
+            <div class="presets">
+              <button type="button" class="preset-btn" data-kms="15000">15k km</button>
+              <button type="button" class="preset-btn" data-kms="35000">35k km</button>
+              <button type="button" class="preset-btn" data-kms="60000">60k km</button>
+              <button type="button" class="preset-btn" data-kms="100000">100k km</button>
+              <button type="button" class="preset-btn" data-kms="150000">150k km</button>
+            </div>
+          </div>
+
+          <div id="error-banner" class="error-banner {% if not error %}hidden{% endif %}" role="alert">
+            {{ error if error else '' }}
+          </div>
+
+          <button type="submit" id="submit-btn" class="cta-btn">
+            <span class="btn-text">Calculate Resale Valuation</span>
+            <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14M13 5l7 7-7 7" />
+            </svg>
+            <span class="spinner hidden" aria-hidden="true"></span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Right: Valuation Spotlight & Insights -->
+      <div class="results-stack">
+        <div class="glass-card valuation-card" id="result-card">
+          <div class="valuation-top">
+            <span class="eyebrow">Estimated Resale Value</span>
+            <span class="confidence-pill" id="band-pill">±8% Market Band</span>
+          </div>
+
+          <!-- Empty State -->
+          <div id="result-empty" class="empty-state {% if prediction %}hidden{% endif %}">
+            <div class="empty-gauge" aria-hidden="true">
+              <svg viewBox="0 0 120 70" fill="none">
+                <path d="M12 60 A 48 48 0 0 1 108 60" stroke="rgba(148,163,184,0.22)" stroke-width="8" stroke-linecap="round" />
+                <path d="M12 60 A 48 48 0 0 1 72 15" stroke="url(#gaugeGrad)" stroke-width="8" stroke-linecap="round" />
+                <defs>
+                  <linearGradient id="gaugeGrad" x1="12" y1="60" x2="108" y2="60">
+                    <stop offset="0%" stop-color="#38bdf8" />
+                    <stop offset="100%" stop-color="#34d399" />
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+            <div class="placeholder-price">₹ —,——,———</div>
+            <p>Select your vehicle details or click a popular preset above to generate an instant valuation.</p>
+          </div>
+
+          <!-- Active Prediction -->
+          <div id="result-content" class="{% if not prediction %}hidden{% endif %}">
+            <div class="price-hero">
+              <div class="price-main" id="price-value">
+                {{ prediction.formatted_price if prediction else '' }}
+              </div>
+              <div class="price-sub">
+                <span class="lakhs-pill" id="price-lakhs">
+                  {% if prediction %}≈ ₹{{ prediction.lakhs }} Lakhs{% endif %}
+                </span>
+                <span class="band-text" id="range-values">
+                  {% if prediction %}{{ prediction.band_low }} – {{ prediction.band_high }}{% endif %}
+                </span>
+              </div>
+            </div>
+
+            <div class="spec-strip" id="summary-chips">
+              {% if prediction %}
+              <span class="spec-chip">{{ prediction.inputs.year }}</span>
+              <span class="spec-chip">{{ prediction.inputs.car_model }}</span>
+              <span class="spec-chip">{{ prediction.inputs.fuel_type }}</span>
+              <span class="spec-chip">{{ "{:,}".format(prediction.inputs.kms_driven) }} km</span>
+              {% endif %}
+            </div>
+
+            <!-- Dataset Range Gauge -->
+            <div class="market-gauge" id="market-gauge">
+              <div class="gauge-header">
+                <span id="gauge-title">Dataset Market Position</span>
+                <span id="gauge-avg-label">—</span>
+              </div>
+              <div class="gauge-track">
+                <div class="gauge-fill"></div>
+                <div class="gauge-marker" id="gauge-marker" style="left: 50%;">
+                  <span class="marker-dot"></span>
+                </div>
+              </div>
+              <div class="gauge-labels">
+                <span id="gauge-min">Min —</span>
+                <span id="gauge-max">Max —</span>
+              </div>
+            </div>
+
+            <!-- Sensitivity Insights -->
+            <div class="insights-grid" id="insights-grid">
+              <div class="insight-box">
+                <span class="insight-label">If 1 year newer</span>
+                <span class="insight-val positive" id="insight-newer">—</span>
+              </div>
+              <div class="insight-box">
+                <span class="insight-label">15,000 fewer km</span>
+                <span class="insight-val positive" id="insight-kms">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- History Card -->
+        <div class="glass-card history-card">
+          <div class="history-head">
+            <div>
+              <h3>Recent Valuations</h3>
+              <p class="history-sub">Click any item to reload specs</p>
+            </div>
+            <button type="button" id="clear-history" class="clear-btn hidden">Clear all</button>
+          </div>
+          <ul id="history-list" class="history-list">
+            <li class="history-empty">Your compared vehicles will appear here.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const COMPANY_MODELS = {{ company_models_json|safe }};
+    const MODEL_STATS = {{ model_stats_json|safe }};
+    const COMPANY_STATS = {{ company_stats_json|safe }};
+    const INITIAL_PREDICTION = {{ (prediction if prediction else None)|tojson }};
+
+    const companyEl = document.getElementById("company");
+    const modelEl = document.getElementById("car_model");
+    const yearEl = document.getElementById("year");
+    const kmsInput = document.getElementById("kms_driven");
+    const kmsSlider = document.getElementById("kms_slider");
+    const ageBadge = document.getElementById("age-badge");
+    const mileageBadge = document.getElementById("mileage-badge");
+    const modelDatasetHint = document.getElementById("model-dataset-hint");
+
+    const form = document.getElementById("predict-form");
+    const submitBtn = document.getElementById("submit-btn");
+    const btnText = submitBtn.querySelector(".btn-text");
+    const btnArrow = submitBtn.querySelector(".btn-arrow");
+    const spinner = submitBtn.querySelector(".spinner");
+    const errorBanner = document.getElementById("error-banner");
+
+    const resultEmpty = document.getElementById("result-empty");
+    const resultContent = document.getElementById("result-content");
+    const priceValue = document.getElementById("price-value");
+    const priceLakhs = document.getElementById("price-lakhs");
+    const rangeValues = document.getElementById("range-values");
+    const summaryChips = document.getElementById("summary-chips");
+
+    const marketGauge = document.getElementById("market-gauge");
+    const gaugeTitle = document.getElementById("gauge-title");
+    const gaugeAvgLabel = document.getElementById("gauge-avg-label");
+    const gaugeMarker = document.getElementById("gauge-marker");
+    const gaugeMin = document.getElementById("gauge-min");
+    const gaugeMax = document.getElementById("gauge-max");
+
+    const insightNewer = document.getElementById("insight-newer");
+    const insightKms = document.getElementById("insight-kms");
+
+    const historyList = document.getElementById("history-list");
+    const clearHistoryBtn = document.getElementById("clear-history");
+    const HISTORY_KEY = "car_valuate_history_v2";
+
+    let animFrameId = null;
+
+    function formatINR(num) {
+      const rounded = Math.max(0, Math.round(num));
+      const str = String(rounded);
+      if (str.length <= 3) return "₹" + str;
+      const lastThree = str.slice(-3);
+      let rest = str.slice(0, -3);
+      const groups = [];
+      while (rest.length > 2) {
+        groups.unshift(rest.slice(-2));
+        rest = rest.slice(0, -2);
+      }
+      if (rest) groups.unshift(rest);
+      return "₹" + groups.join(",") + "," + lastThree;
+    }
+
+    function animatePrice(targetValue) {
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      const duration = 450;
+      const start = performance.now();
+      const from = Math.max(0, targetValue * 0.65);
+
+      function step(now) {
+        const progress = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = from + (targetValue - from) * eased;
+        priceValue.textContent = formatINR(current);
+        if (progress < 1) {
+          animFrameId = requestAnimationFrame(step);
+        } else {
+          priceValue.textContent = formatINR(targetValue);
+        }
+      }
+      animFrameId = requestAnimationFrame(step);
+    }
+
+    function updateAgeBadge() {
+      const yr = Number(yearEl.value);
+      const currentYear = new Date().getFullYear();
+      if (!yr) {
+        ageBadge.textContent = "—";
+        return;
+      }
+      const age = Math.max(0, currentYear - yr);
+      ageBadge.textContent = age === 1 ? "1 yr old" : `${age} yrs old`;
+    }
+
+    function updateMileageBadge() {
+      const kms = Number(kmsInput.value) || 0;
+      mileageBadge.classList.remove("low", "mid", "high");
+      if (kms < 30000) {
+        mileageBadge.textContent = "Low Mileage";
+        mileageBadge.classList.add("low");
+      } else if (kms <= 75000) {
+        mileageBadge.textContent = "Balanced";
+        mileageBadge.classList.add("mid");
+      } else {
+        mileageBadge.textContent = "High Mileage";
+        mileageBadge.classList.add("high");
+      }
+    }
+
+    function updateModelDatasetHint() {
+      const model = modelEl.value;
+      const stats = MODEL_STATS[model];
+      if (!stats) {
+        modelDatasetHint.textContent = companyEl.value ? "Choose a model" : "Select a brand to browse models";
+        return;
+      }
+      const avgLakhs = (stats.avg / 100000).toFixed(2);
+      const label = stats.count === 1 ? "listing" : "listings";
+      modelDatasetHint.textContent = `${stats.count} ${label} · avg ₹${avgLakhs}L`;
+    }
+
+    function populateModels(company, preselect = "") {
+      const models = COMPANY_MODELS[company] || [];
+      modelEl.innerHTML = "";
+      if (!models.length) {
+        modelEl.disabled = true;
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "Select brand first";
+        modelEl.appendChild(opt);
+        updateModelDatasetHint();
+        return;
+      }
+
+      modelEl.disabled = false;
+      models.forEach((m) => {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = m;
+        if (preselect && preselect === m) opt.selected = true;
+        modelEl.appendChild(opt);
+      });
+      updateModelDatasetHint();
+    }
+
+    companyEl.addEventListener("change", () => populateModels(companyEl.value));
+    modelEl.addEventListener("change", updateModelDatasetHint);
+    yearEl.addEventListener("change", updateAgeBadge);
+
+    kmsInput.addEventListener("input", () => {
+      const val = Number(kmsInput.value);
+      if (!Number.isNaN(val)) {
+        kmsSlider.value = Math.min(250000, Math.max(0, val));
+      }
+      updateMileageBadge();
+    });
+
+    kmsSlider.addEventListener("input", () => {
+      kmsInput.value = kmsSlider.value;
+      updateMileageBadge();
+    });
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const kms = Number(btn.dataset.kms);
+        kmsInput.value = kms;
+        kmsSlider.value = Math.min(250000, kms);
+        updateMileageBadge();
+      });
+    });
+
+    document.querySelectorAll(".quick-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const { company, model, year, kms, fuel } = chip.dataset;
+        companyEl.value = company;
+        populateModels(company, model);
+        yearEl.value = year;
+        kmsInput.value = kms;
+        kmsSlider.value = Math.min(250000, Number(kms));
+        const radio = form.querySelector(`input[name="fuel_type"][value="${fuel}"]`);
+        if (radio) radio.checked = true;
+        updateAgeBadge();
+        updateMileageBadge();
+        form.requestSubmit();
+      });
+    });
+
+    function showError(msg) {
+      errorBanner.textContent = msg;
+      errorBanner.classList.remove("hidden");
+    }
+
+    function clearError() {
+      errorBanner.textContent = "";
+      errorBanner.classList.add("hidden");
+    }
+
+    function formatDelta(delta) {
+      if (delta === null || delta === undefined) return "N/A";
+      const sign = delta >= 0 ? "+" : "−";
+      return `${sign}${formatINR(Math.abs(delta))}`;
+    }
+
+    function renderPrediction(data, animate = true) {
+      resultEmpty.classList.add("hidden");
+      resultContent.classList.remove("hidden");
+
+      if (animate) {
+        animatePrice(data.predicted_price);
+      } else {
+        priceValue.textContent = data.formatted_price;
+      }
+
+      priceLakhs.textContent = `≈ ₹${Number(data.lakhs).toFixed(2)} Lakhs`;
+      rangeValues.textContent = `${data.band_low} – ${data.band_high}`;
+
+      const { year, car_model, fuel_type, kms_driven } = data.inputs;
+      summaryChips.innerHTML = "";
+      [String(year), car_model, fuel_type, `${Number(kms_driven).toLocaleString("en-IN")} km`].forEach((txt) => {
+        const span = document.createElement("span");
+        span.className = "spec-chip";
+        span.textContent = txt;
+        summaryChips.appendChild(span);
+      });
+
+      const ref = (data.insights && data.insights.market_ref) || MODEL_STATS[car_model] || COMPANY_STATS[data.inputs.company];
+      if (ref && ref.max > ref.min) {
+        marketGauge.classList.remove("hidden");
+        const modelSpecific = Boolean(MODEL_STATS[car_model] && MODEL_STATS[car_model].max > MODEL_STATS[car_model].min);
+        gaugeTitle.textContent = modelSpecific ? `${car_model} Dataset Range` : `${data.inputs.company} Brand Range`;
+        gaugeAvgLabel.textContent = `Avg ${formatINR(ref.avg)}`;
+        gaugeMin.textContent = `Min ${formatINR(ref.min)}`;
+        gaugeMax.textContent = `Max ${formatINR(ref.max)}`;
+        const pct = Math.min(96, Math.max(4, ((data.predicted_price - ref.min) / (ref.max - ref.min)) * 100));
+        gaugeMarker.style.left = `${pct.toFixed(1)}%`;
+      } else if (ref) {
+        marketGauge.classList.remove("hidden");
+        gaugeTitle.textContent = "Dataset Reference";
+        gaugeAvgLabel.textContent = `Listed at ${formatINR(ref.avg)}`;
+        gaugeMin.textContent = formatINR(ref.min);
+        gaugeMax.textContent = formatINR(ref.max);
+        gaugeMarker.style.left = "50%";
+      } else {
+        marketGauge.classList.add("hidden");
+      }
+
+      const newer = data.insights ? data.insights.newer_year_delta : null;
+      const fewer = data.insights ? data.insights.fewer_kms_delta : null;
+      insightNewer.textContent = formatDelta(newer);
+      insightNewer.className = `insight-val ${newer !== null && newer < 0 ? "neutral" : "positive"}`;
+      insightKms.textContent = formatDelta(fewer);
+      insightKms.className = `insight-val ${fewer !== null && fewer < 0 ? "neutral" : "positive"}`;
+    }
+
+    function loadHistory() {
+      try {
+        return JSON.parse(sessionStorage.getItem(HISTORY_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(items) {
+      sessionStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, 6)));
+    }
+
+    function loadFromHistoryItem(item) {
+      const { company, car_model, year, kms_driven, fuel_type } = item.inputs;
+      companyEl.value = company;
+      populateModels(company, car_model);
+      yearEl.value = year;
+      kmsInput.value = kms_driven;
+      kmsSlider.value = Math.min(250000, kms_driven);
+      const radio = form.querySelector(`input[name="fuel_type"][value="${fuel_type}"]`);
+      if (radio) radio.checked = true;
+      updateAgeBadge();
+      updateMileageBadge();
+      renderPrediction(item, true);
+    }
+
+    function renderHistory() {
+      const items = loadHistory();
+      historyList.innerHTML = "";
+      if (!items.length) {
+        clearHistoryBtn.classList.add("hidden");
+        const li = document.createElement("li");
+        li.className = "history-empty";
+        li.textContent = "Your compared vehicles will appear here.";
+        historyList.appendChild(li);
+        return;
+      }
+
+      clearHistoryBtn.classList.remove("hidden");
+      items.forEach((item) => {
+        const li = document.createElement("li");
+        li.className = "history-item";
+        li.title = "Click to load this vehicle";
+
+        const infoDiv = document.createElement("div");
+        const titleDiv = document.createElement("div");
+        titleDiv.className = "history-title";
+        titleDiv.textContent = `${item.inputs.year} ${item.inputs.car_model}`;
+
+        const metaDiv = document.createElement("div");
+        metaDiv.className = "history-meta";
+        metaDiv.textContent = `${item.inputs.fuel_type} · ${Number(item.inputs.kms_driven).toLocaleString("en-IN")} km`;
+
+        infoDiv.appendChild(titleDiv);
+        infoDiv.appendChild(metaDiv);
+
+        const priceDiv = document.createElement("div");
+        priceDiv.className = "history-price";
+        priceDiv.textContent = item.formatted_price;
+
+        li.appendChild(infoDiv);
+        li.appendChild(priceDiv);
+        li.addEventListener("click", () => loadFromHistoryItem(item));
+        historyList.appendChild(li);
+      });
+    }
+
+    clearHistoryBtn.addEventListener("click", () => {
+      sessionStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+    });
+
+    if (companyEl.value) {
+      populateModels(companyEl.value, INITIAL_PREDICTION ? INITIAL_PREDICTION.inputs.car_model : "");
+    }
+    if (INITIAL_PREDICTION) {
+      renderPrediction(INITIAL_PREDICTION, false);
+    }
+    updateAgeBadge();
+    updateMileageBadge();
+    renderHistory();
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearError();
+
+      const fuelChecked = form.querySelector('input[name="fuel_type"]:checked');
+      const payload = {
+        company: companyEl.value,
+        car_model: modelEl.value,
+        year: yearEl.value,
+        kms_driven: kmsInput.value,
+        fuel_type: fuelChecked ? fuelChecked.value : "",
+      };
+
+      if (!payload.company || !payload.car_model) {
+        showError("Please select both a car brand and model.");
+        return;
+      }
+
+      submitBtn.disabled = true;
+      btnText.textContent = "Calculating Valuation...";
+      btnArrow.classList.add("hidden");
+      spinner.classList.remove("hidden");
+
+      try {
+        const resp = await fetch("{{ url_for('predict') }}", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+
+        if (!resp.ok) {
+          showError(data.error || "Unable to compute valuation. Please check your inputs.");
+          return;
+        }
+
+        renderPrediction(data, true);
+        const history = loadHistory();
+        history.unshift(data);
+        saveHistory(history);
+        renderHistory();
+      } catch {
+        showError("Could not connect to the local Flask server.");
+      } finally {
+        submitBtn.disabled = false;
+        btnText.textContent = "Calculate Resale Valuation";
+        btnArrow.classList.remove("hidden");
+        spinner.classList.add("hidden");
+      }
+    });
+  </script>
+</body>
+</html>

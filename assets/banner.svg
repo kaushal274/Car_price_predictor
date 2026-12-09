@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="CarValuate Used Car Price Predictor Banner">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#060913" />
+      <stop offset="55%" stop-color="#0d172a" />
+      <stop offset="100%" stop-color="#071220" />
+    </linearGradient>
+    <radialGradient id="glowLeft" cx="15%" cy="20%" r="45%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glowRight" cx="85%" cy="80%" r="45%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.26" />
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="55%" stop-color="#bae6fd" />
+      <stop offset="100%" stop-color="#6ee7b7" />
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#34d399" />
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#94a3b8" stroke-opacity="0.07" stroke-width="1" />
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="320" rx="20" fill="url(#bg)" />
+  <rect width="1200" height="320" rx="20" fill="url(#grid)" />
+  <rect width="1200" height="320" rx="20" fill="url(#glowLeft)" />
+  <rect width="1200" height="320" rx="20" fill="url(#glowRight)" />
+  <rect x="1" y="1" width="1198" height="318" rx="19" fill="none" stroke="#38bdf8" stroke-opacity="0.24" stroke-width="2" />
+
+  <!-- Top Pill -->
+  <rect x="64" y="48" width="278" height="30" rx="15" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.4" />
+  <circle cx="84" cy="63" r="4.5" fill="#34d399" />
+  <text x="98" y="68" fill="#7dd3fc" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="0.8">ML PRICING STUDIO · FLASK UI</text>
+
+  <!-- Main Heading -->
+  <text x="64" y="138" fill="url(#titleGrad)" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="54" font-weight="700" letter-spacing="-1">CarValuate</text>
+  <text x="64" y="182" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="22" font-weight="400">Instant, data-backed used car resale valuations in INR</text>
+
+  <!-- Metric Pills -->
+  <g transform="translate(64, 218)">
+    <rect x="0" y="0" width="168" height="44" rx="10" fill="#0f172a" fill-opacity="0.9" stroke="#334155" />
+    <text x="16" y="27" fill="#34d399" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">815</text>
+    <text x="52" y="27" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="14">Cleaned Listings</text>
+
+    <rect x="182" y="0" width="136" height="44" rx="10" fill="#0f172a" fill-opacity="0.9" stroke="#334155" />
+    <text x="198" y="27" fill="#38bdf8" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">25</text>
+    <text x="226" y="27" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="14">Car Brands</text>
+
+    <rect x="332" y="0" width="148" height="44" rx="10" fill="#0f172a" fill-opacity="0.9" stroke="#334155" />
+    <text x="348" y="27" fill="#a78bfa" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">254</text>
+    <text x="386" y="27" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="14">Car Models</text>
+  </g>
+
+  <!-- Right Preview Card -->
+  <g transform="translate(760, 44)">
+    <rect x="0" y="0" width="376" height="232" rx="16" fill="#0b1325" fill-opacity="0.92" stroke="#38bdf8" stroke-opacity="0.35" />
+    <text x="24" y="34" fill="#38bdf8" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.1">ESTIMATED RESALE VALUE</text>
+    <text x="24" y="88" fill="url(#accentGrad)" font-family="Segoe UI, Arial, sans-serif" font-size="42" font-weight="700">₹2,06,892</text>
+    <rect x="24" y="106" width="118" height="26" rx="13" fill="#064e3b" fill-opacity="0.65" stroke="#34d399" stroke-opacity="0.45" />
+    <text x="38" y="123" fill="#6ee7b7" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600">≈ ₹2.07 Lakhs</text>
+
+    <!-- Mini Gauge -->
+    <text x="24" y="164" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="12">Dataset Market Band (±8%)</text>
+    <rect x="24" y="176" width="328" height="8" rx="4" fill="#1e293b" />
+    <rect x="24" y="176" width="230" height="8" rx="4" fill="url(#accentGrad)" />
+    <circle cx="254" cy="180" r="7" fill="#ffffff" stroke="#34d399" stroke-width="3" />
+    <text x="24" y="210" fill="#cbd5e1" font-family="Segoe UI, Arial, sans-serif" font-size="12">2015 · Hyundai Santro Xing · 45,000 km · Petrol</text>
+  </g>
+</svg>

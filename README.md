@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 <div align="center">
   <img src="assets/banner.svg" alt="CarValuate — Used Car Price Predictor Banner" width="100%" />
 
@@ -216,3 +217,6 @@ pip install -r requirements.txt
 <div align="center">
   <sub>Built with Flask, scikit-learn, pandas, and Waitress · <strong>CarValuate</strong></sub>
 </div>
+=======
+# Car_price_predictor
+>>>>>>> cbafc60e7912f888d8af6e9545fd26393cca7b30
